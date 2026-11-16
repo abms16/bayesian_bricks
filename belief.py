@@ -8,18 +8,11 @@ from tqdm import trange
 # MAIN BELIEF FUNCTION
 
 def belief(df, parts_list):
-    allSets = df["set_num"].unique()
-    percentages = []
-    n = 100
-    for i in trange(n):
-        set_ = allSets[i]
-        percentages.append(setPercentage(df, set_, parts_list))
+    allSets = setParts(df)
+    beliefs = setPercentage(allSets, parts_list)
 
-    set_df = pd.DataFrame({"set_num": allSets[0:n], "percentage": percentages}).sort_values("percentage", ascending = False)
-
-    set_num, percent = set_df.iloc[0]
-    return set_num, percent
-
+    maxProbs = np.argmax(beliefs["percent"])
+    return beliefs["sets"][maxProbs], beliefs["percent"][maxProbs]
 
 # HELPER FUNCTIONS
 # gets all unique sets
@@ -64,7 +57,7 @@ def setPercentage(allSets, parts_list):
         for part in parts_list:
             if part not in allSets_dict[set_].keys():
                 continue
-            
+
             if allSets_dict[set_][part] >= parts_list[part]:
                 allSets_dict[set_][part] -= parts_list[part]
             else:
