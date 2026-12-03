@@ -1,0 +1,254 @@
+rank,id,name
+1,0,Black
+2,71,Light Bluish Gray
+3,15,White
+4,72,Dark Bluish Gray
+5,4,Red
+6,14,Yellow
+7,19,Tan
+8,1,Blue
+9,70,Reddish Brown
+10,2,Green
+11,7,Light Gray
+12,28,Dark Tan
+13,297,Pearl Gold
+14,25,Orange
+15,272,Dark Blue
+16,320,Dark Red
+17,47,Trans-Clear
+18,27,Lime
+19,84,Medium Nougat
+20,41,Trans-Light Blue
+21,322,Medium Azure
+22,191,Bright Light Orange
+23,484,Dark Orange
+24,10,Bright Green
+25,288,Dark Green
+26,378,Sand Green
+27,308,Dark Brown
+28,3,Dark Turquoise
+29,179,Flat Silver
+30,8,Dark Gray
+31,36,Trans-Red
+32,29,Bright Pink
+33,321,Dark Azure
+34,85,Dark Purple
+35,5,Dark Pink
+36,182,Trans-Orange
+37,26,Magenta
+38,46,Trans-Yellow
+39,73,Medium Blue
+40,226,Bright Light Yellow
+41,326,Olive Green
+42,379,Sand Blue
+43,78,Light Nougat
+44,9999,[No Color/Any Color]
+45,323,Light Aqua
+46,33,Trans-Dark Blue
+47,30,Medium Lavender
+48,212,Bright Light Blue
+49,6,Brown
+50,31,Lavender
+51,40,Trans-Brown
+52,1050,Coral
+53,1103,Pearl Titanium
+54,42,Trans-Neon Green
+55,45,Trans-Dark Pink
+56,57,Trans-Neon Orange
+57,34,Trans-Green
+58,135,Pearl Light Gray
+59,80,Metallic Silver
+60,82,Metallic Gold
+61,158,Yellowish Green
+62,1136,Reddish Orange
+63,35,Trans-Bright Green
+64,52,Trans-Purple
+65,92,Nougat
+66,1062,Vibrant Yellow
+67,334,Chrome Gold
+68,1021,Modulex Brown
+69,383,Chrome Silver
+70,351,Medium Dark Pink
+71,1055,Opal Trans-Clear
+72,1053,Opal Trans-Light Blue
+73,22,Purple
+74,1095,Trans-Black
+75,1147,Blue Violet
+76,1051,Pastel Blue
+77,143,Trans-Medium Blue
+78,1000,Glow in Dark White
+79,1089,Warm Tan
+80,74,Medium Green
+81,335,Sand Red
+82,462,Medium Orange
+83,13,Pink
+84,313,Maersk Blue
+85,148,Pearl Dark Gray
+86,230,Trans-Pink
+87,1146,Warm Pink
+88,18,Light Yellow
+89,1059,Opal Trans-Purple
+90,118,Aqua
+91,151,Very Light Bluish Gray
+92,503,Very Light Gray
+93,1094,Trans-Medium Purple
+94,1054,Opal Trans-Dark Pink
+95,114,Glitter Trans-Dark Pink
+96,43,Trans-Very Lt Blue
+97,79,Milky White
+98,117,Glitter Trans-Clear
+99,1061,Opal Trans-Dark Blue
+100,1004,Trans-Flame Yellowish Orange
+101,21,Glow In Dark Opaque
+102,115,Medium Lime
+103,89,Royal Blue
+104,12,Salmon
+105,1088,Medium Brown
+106,20,Light Violet
+107,77,Light Pink
+108,1060,Opal Trans-Bright Green
+109,100,Light Salmon
+110,110,Violet
+111,129,Glitter Trans-Purple
+112,137,Pearl Sand Blue
+113,132,Speckle Black-Silver
+114,17,Light Green
+115,54,Trans-Neon Yellow
+116,11,Light Turquoise
+117,86,Light Brown
+118,366,Earth Orange
+119,1056,Opal Trans-Brown
+120,178,Flat Dark Gold
+121,232,Sky Blue
+122,1039,Modulex Clear
+123,1057,Trans-Light Bright Green
+124,294,Glow In Dark Trans
+125,1025,Modulex Orange
+126,69,Light Purple
+127,1003,Glitter Trans-Light Blue
+128,1006,Trans-Light Royal Blue
+129,1065,Reddish Gold
+130,236,Trans-Light Purple
+131,1017,Modulex Tile Gray
+132,1018,Modulex Black
+133,1019,Modulex Tile Brown
+134,1034,Modulex Tile Blue
+135,125,Light Orange
+136,1063,Pearl Copper
+137,112,Medium Bluish Violet
+138,134,Copper
+139,373,Sand Purple
+140,450,Fabuland Brown
+141,1137,Sienna Brown
+142,1135,Metal
+143,1007,Reddish Lilac
+144,1093,Light Lilac
+145,1087,Duplo Pink
+146,1092,Metallic Copper
+147,183,Pearl White
+148,9,Light Blue
+149,1058,Trans-Light Green
+150,1005,Trans-Fire Yellow
+151,1086,Pearl Lime
+152,150,Pearl Very Light Gray
+153,1072,Pearl Brown
+154,1073,Pearl Black
+155,60,Chrome Antique Brass
+156,1009,Vintage Green
+157,1082,Clikits Pink
+158,1010,Vintage Red
+159,216,Rust
+160,120,Light Lime
+161,1139,Opal Trans-Yellow
+162,1141,Neon Green
+163,81,Metallic Green
+164,1008,Vintage Blue
+165,1011,Vintage Yellow
+166,1069,Pearl Red
+167,1064,Fabuland Red
+168,1100,Clikits Yellow
+169,1102,Trans-Neon Red
+170,1070,Pearl Blue
+171,1071,Pearl Green
+172,1138,Umber Brown
+173,1091,Warm Yellowish Orange
+174,-1,[Unknown]
+175,61,Chrome Blue
+176,68,Very Light Orange
+177,1068,Bright Reddish Orange
+178,1077,Fabuland Lime
+179,63,Chrome Pink
+180,1145,Ochre Yellow
+181,142,Pearl Light Gold
+182,1140,Neon Orange
+183,1001,Medium Violet
+184,1129,HO Olive Green
+185,1142,Dark Olive Green
+186,76,Speckle DBGray-Silver
+187,23,Dark Blue-Violet
+188,75,Speckle Black-Copper
+189,1002,Glitter Trans-Neon Green
+190,1067,Dark Nougat
+191,64,Chrome Black
+192,1066,Curry
+193,1074,Duplo Blue
+194,1084,Two-tone Gold
+195,1085,Two-tone Silver
+196,1097,Glitter Trans-Medium Purple
+197,133,Speckle Black-Gold
+198,1012,Fabuland Orange
+199,1076,Duplo Lime
+200,1124,HO Medium Red
+201,1143,Glitter Milky White
+202,1144,Chrome Red
+203,1013,Modulex White
+204,1081,Rust Orange
+205,1106,HO Blue-gray
+206,1133,HO Tan
+207,62,Chrome Green
+208,1083,Two-tone Copper
+209,1090,Duplo Turquoise
+210,1099,Glitter Trans-Pink
+211,1109,HO Dark Blue
+212,1110,HO Dark Gray
+213,1111,HO Dark Green
+214,1113,HO Dark Red
+215,1116,HO Earth Orange
+216,1120,HO Light Gold
+217,1121,HO Light Tan
+218,1123,HO Medium Blue
+219,1125,HO Metallic Blue
+220,1126,HO Metallic Dark Gray
+221,1131,HO Sand Blue
+222,1132,HO Sand Green
+223,1040,Modulex Foil Dark Gray
+224,1041,Modulex Foil Light Gray
+225,1042,Modulex Foil Dark Green
+226,1043,Modulex Foil Light Green
+227,1044,Modulex Foil Dark Blue
+228,1045,Modulex Foil Light Blue
+229,1046,Modulex Foil Violet
+230,1047,Modulex Foil Red
+231,1048,Modulex Foil Yellow
+232,1049,Modulex Foil Orange
+233,1052,Glitter Trans-Orange
+234,1075,Duplo Medium Blue
+235,1078,Duplo Medium Green
+236,1079,Duplo Light Green
+237,1080,Light Tan
+238,1098,Glitter Trans-Green
+239,1101,Duplo Dark Purple
+240,1104,HO Aqua
+241,1105,HO Azure
+242,1107,HO Cyan
+243,1108,HO Dark Aqua
+244,1112,HO Dark Lime
+245,1114,HO Dark Sand Green
+246,1117,HO Gold
+247,1118,HO Light Aqua
+248,1119,HO Light Brown
+249,1122,HO Light Yellow
+250,1127,HO Metallic Green
+251,1128,HO Metallic Sand Blue
+252,1130,HO Rose
+253,1134,HO Titanium

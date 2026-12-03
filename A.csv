@@ -1,0 +1,76 @@
+action,action_type,rank,id,name
+a_random_sample,random_sample,,,Random sample
+a_stop,stop,,,Stop
+a_color_0,color,1,0,Black
+a_color_71,color,2,71,Light Bluish Gray
+a_color_15,color,3,15,White
+a_color_72,color,4,72,Dark Bluish Gray
+a_color_4,color,5,4,Red
+a_color_14,color,6,14,Yellow
+a_color_19,color,7,19,Tan
+a_color_1,color,8,1,Blue
+a_color_70,color,9,70,Reddish Brown
+a_color_2,color,10,2,Green
+a_color_7,color,11,7,Light Gray
+a_color_28,color,12,28,Dark Tan
+a_color_297,color,13,297,Pearl Gold
+a_color_25,color,14,25,Orange
+a_color_272,color,15,272,Dark Blue
+a_color_320,color,16,320,Dark Red
+a_color_47,color,17,47,Trans-Clear
+a_color_27,color,18,27,Lime
+a_color_41,color,20,41,Trans-Light Blue
+a_color_484,color,23,484,Dark Orange
+a_color_10,color,24,10,Bright Green
+a_color_288,color,25,288,Dark Green
+a_color_308,color,27,308,Dark Brown
+a_color_179,color,29,179,Flat Silver
+a_color_8,color,30,8,Dark Gray
+a_color_36,color,31,36,Trans-Red
+a_color_29,color,32,29,Bright Pink
+a_color_85,color,34,85,Dark Purple
+a_color_5,color,35,5,Dark Pink
+a_color_182,color,36,182,Trans-Orange
+a_color_26,color,37,26,Magenta
+a_color_46,color,38,46,Trans-Yellow
+a_color_73,color,39,73,Medium Blue
+a_color_226,color,40,226,Bright Light Yellow
+a_color_33,color,46,33,Trans-Dark Blue
+a_color_212,color,48,212,Bright Light Blue
+a_color_6,color,49,6,Brown
+a_category_14,category,1,14,Plates
+a_category_11,category,2,11,Bricks
+a_category_9,category,3,9,Plates Special
+a_category_19,category,4,19,Tiles
+a_category_3,category,5,3,Bricks Sloped
+a_category_21,category,6,21,Plates Round Curved and Dishes
+a_category_53,category,7,53,Technic Pins
+a_category_5,category,8,5,Bricks Special
+a_category_37,category,9,37,Bricks Curved
+a_category_67,category,10,67,Tiles Round and Curved
+a_category_20,category,11,20,Bricks Round and Cones
+a_category_15,category,12,15,Tiles Special
+a_category_12,category,13,12,Technic Connectors
+a_category_51,category,14,51,Technic Beams
+a_category_46,category,15,46,Technic Axles
+a_category_8,category,17,8,Technic Bricks
+a_category_76,category,18,76,Plants & Trees
+a_category_32,category,19,32,"Bars, Ladders and Fences"
+a_category_29,category,20,29,Wheels and Tyres
+a_category_49,category,21,49,Plates Wedged
+a_category_18,category,22,18,"Hinges, Arms and Turntables"
+a_category_16,category,23,16,Windows and Doors
+a_category_27,category,24,27,Minifig Accessories
+a_category_6,category,25,6,Bricks Wedged
+a_category_23,category,26,23,Panels
+a_category_54,category,27,54,Technic Bushes
+a_category_73,category,29,73,"Minifig Shields, Weapons, & Tools"
+a_category_60,category,31,60,Minifig Upper Body
+a_category_52,category,32,52,Technic Gears
+a_category_65,category,33,65,Minifig Headwear
+a_category_59,category,34,59,Minifig Heads
+a_category_75,category,35,75,Animal / Creature Body Parts
+a_category_61,category,36,61,Minifig Lower Body
+a_category_47,category,44,47,Windscreens and Fuselage
+a_category_30,category,47,30,Tubes and Hoses
+a_category_33,category,49,33,Rock
