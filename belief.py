@@ -33,10 +33,6 @@ def belief(sets_by_part_color, allSets, detected_list):
     return scores.iloc[0,0]
 
 # HELPER FUNCTIONS
-# gets all unique sets
-def uniqueSets(df):
-    return df["set_num"].unique()
-
 # gets all parts, color_id for all sets
 def setParts(df):
     df_dict = df.to_dict()

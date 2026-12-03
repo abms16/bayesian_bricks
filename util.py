@@ -45,3 +45,7 @@ def to_parts_list(detections):
         parts_list[key] = top_weight
 
     return parts_list
+
+# gets all unique sets
+def uniqueSets(df):
+    return df["set_num"].unique()
