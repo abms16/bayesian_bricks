@@ -30,7 +30,6 @@ def to_parts_list(detections):
     for i in range(len(detections)):
         weights = []
         keys = []
-        print(detections[i])
         for j in range(len(detections[i])):
             weights.append(detections[i][j]["weight"])
             keys.append(detections[i][j]["key"])

@@ -15,11 +15,11 @@ SET_COV = 0.5
 
 # MAIN BELIEF FUNCTION
 
-def belief(sets_by_part_color, allSets, detected_list):
+def belief(setTracker, detected_list, num_sets):
     parts_list = to_parts_list(detected_list)
     
-    set_percentages = setPercentage(allSets, parts_list)
-    crop_supports = pieceRarity(sets_by_part_color, detected_list)
+    set_percentages = setPercentage(setTracker, parts_list)
+    crop_supports = pieceRarity(detected_list)
 
     scores = pd.DataFrame(set_percentages)
     scores["crop_support"] = 0
@@ -30,14 +30,14 @@ def belief(sets_by_part_color, allSets, detected_list):
     scores["scores"] = (SET_COV * scores["percent"]) + ((1 - SET_COV) * scores["crop_support"])
     scores = scores.sort_values("scores")
     
-    return scores.iloc[0,0]
+    return list(scores.iloc[0:num_sets,0])
 
 # HELPER FUNCTIONS
 # gets all parts, color_id for all sets
 def setParts(df):
     df_dict = df.to_dict()
 
-    allSets = {}
+    setTracker = {}
 
     for i in trange(len(df_dict["set_num"])):
         set_num = df_dict["set_num"][i]
@@ -50,53 +50,53 @@ def setParts(df):
             continue
 
         
-        if set_num not in allSets.keys():
-            allSets[set_num] = {}
+        if set_num not in setTracker.keys():
+            setTracker[set_num] = {}
 
-        allSets[set_num][(part_num, color_id)] = quantity
+        setTracker[set_num][(part_num, color_id)] = quantity
 
-    return allSets
+    return setTracker
 
 
 # how much of each set you have
 
-def setPercentage(allSets, parts_list):
-    allSets_dict = copy.deepcopy(allSets)
+def setPercentage(setTracker, parts_list):
+    setTracker_dict = copy.deepcopy(setTracker)
 
     setPercentages = {"sets": [], "percent" : []}
 
-    for set_ in allSets_dict.keys():
+    for set_ in setTracker_dict.keys():
         setPercentages["sets"].append(set_)
-        total_parts = np.sum(list(allSets_dict[set_].values()))
+        total_parts = np.sum(list(setTracker_dict[set_].values()))
 
         for part in parts_list:
             if any(part[i] is None for i in range(len(part))):
                 continue
-            if part not in allSets_dict[set_].keys():
+            if part not in setTracker_dict[set_].keys():
                 continue
 
-            if allSets_dict[set_][part] >= parts_list[part]:
-                allSets_dict[set_][part] -= parts_list[part]
+            if setTracker_dict[set_][part] >= parts_list[part]:
+                setTracker_dict[set_][part] -= parts_list[part]
                 
             else:
-                allSets_dict[set_][part] = 0
+                setTracker_dict[set_][part] = 0
 
         
 
-        parts_left = np.sum(list(allSets_dict[set_].values()))
+        parts_left = np.sum(list(setTracker_dict[set_].values()))
         percentage = (total_parts - parts_left) / total_parts
 
         setPercentages["percent"].append(percentage)
 
     return setPercentages
 
-def pieceRarity(sets_by_part_color, detected_list):
+def pieceRarity(detected_list):
     for piece in detected_list:
         alternatives_with_sets=[]
         for alt in piece:
             part,color=alt['key']
-            matched = (set().union(*(v for (p,_),v in sets_by_part_color.items() if p==part))
-                                if color is None else sets_by_part_color.get((part,int(color)),set()))
+            matched = (set().union(*(v for (p,_),v in SETS_BY_PART_COLOR.items() if p==part))
+                                if color is None else SETS_BY_PART_COLOR.get((part,int(color)),set()))
 
             if not matched: continue 
             
