@@ -1,6 +1,8 @@
 import pandas as pd
 import numpy as np
 
+import partscan
+
 MIN_PIECE_CONF = 0.5
 
 def instantiate_sets_by_part_color():
@@ -48,3 +50,34 @@ def to_parts_list(detections):
 # gets all unique sets
 def uniqueSets(df):
     return df["set_num"].unique()
+
+def scan_to_detections(scan_output,max_parts=3,max_colors=1,min_color_confidence=0.50):
+    detections=[]
+    for crop_index,piece in enumerate(scan_output.get('detected_pieces',[]),start=1):
+        rec=piece.get('recognition',{})
+        mapped=[]
+        for candidate in rec.get('part_candidates',[]):
+            part_num=candidate.get('rebrickable_part_num')
+            if not part_num and candidate.get('brickognize_id'):
+                part_num=partscan._rebrickable_part_num(str(candidate['brickognize_id']))
+            if part_num:
+                mapped.append((str(part_num),float(candidate.get('confidence') or 0),candidate.get('name')))
+        mapped=sorted(mapped,key=lambda x:x[1],reverse=True)[:max_parts]
+        colors=[(int(x['rebrickable_color_id']),float(x.get('confidence') or 0),x.get('name'))
+                for x in rec.get('color_candidates',[])
+                if x.get('rebrickable_color_id') is not None
+                and float(x.get('confidence') or 0)>=min_color_confidence]
+        colors=sorted(colors,key=lambda x:x[1],reverse=True)[:max_colors]
+        if not colors: colors=[(None,1.0,'unknown')]
+        alternatives=[]
+        for part,pc,name in mapped:
+            for color,cc,color_name in colors:
+                alternatives.append({'key':(part,color),'weight':pc*cc,'part_name':name,'color_name':color_name})
+        z=sum(a['weight'] for a in alternatives)
+        if z:
+            for a in alternatives: a['weight']/=z
+        elif alternatives:
+            for a in alternatives: a['weight']=1/len(alternatives)
+        if alternatives:
+            detections.append(alternatives)
+    return detections
