@@ -10,34 +10,24 @@ import pandas as pd
 
 ACTIONS = pd.read_csv("./data/A.csv")
 
+ACTION_NAMES = tuple(ACTIONS["action"])
+
+
 def make_explore_then_commit_rollout_policy(
     h,
     N_sets,
     exploration_action='a_random_sample',
-    value_fn=lambda h, a: 0.0,
-    observations_collected_fn=lambda h: len(h),
+    value_fn=None,
+    observations_collected_fn=len,
 ):
-    # Explore with the fixed random_sample action using p = N_sets / (N_sets + n + 1).
-    # Otherwise, commit to the non-exploration action with the greatest value_fn estimate.
-    # As n (the observation count from observations_collected_fn) grows, exploration declines.
-    """Create a POMCP-compatible rollout policy (history, actions, rng) -> action."""
-    if N_sets < 0:
-        raise ValueError('N_sets must be nonnegative.')
-
-    def policy(h):
-        actions = tuple(ACTIONS["action"])
-        if exploration_action not in actions:
-            raise ValueError('The exploration action must be present in actions.')
-        n = max(0, int(observations_collected_fn(h)))
-        p_explore = N_sets / (N_sets + n + 1)
-        if random.random() < p_explore:
-            return exploration_action
-        greedy_actions = [a for a in actions if a != exploration_action]
-        if not greedy_actions:
-            return exploration_action
-        return max(greedy_actions, key=lambda a: value_fn(h, a))
-
-    return policy(h)
+    """Return one rollout action for history h."""
+    n = observations_collected_fn(h)
+    if random.random() < N_sets / (N_sets + n + 1):
+        return exploration_action
+    greedy = (a for a in ACTION_NAMES if a != exploration_action)
+    if value_fn is None:  # all values tie, so the first one wins
+        return next(greedy, exploration_action)
+    return max(greedy, key=lambda a: value_fn(h, a), default=exploration_action)
 
 # Create once, then pass as rollout_policy=rollout_policy to POMCP(...).
 # Supply value_fn when useful action-value estimates are available.
@@ -63,6 +53,8 @@ import random
 import pandas as pd
 from math import exp, lgamma, log
 from statistics import NormalDist
+from functools import lru_cache
+from itertools import accumulate
 
 # Locate the project data folder whether the notebook runs at the project root or one level below it.
 ROOT = Path.cwd()
@@ -162,36 +154,37 @@ def _sample_size_probabilities(min_bricks=0, max_bricks=30,
     total = sum(weights)
     return {n: weight / total for n, weight in zip(sizes, weights)}
 
-# Main observation sampler: its output depends on both hidden collection state and action.
+# Cached per (state, action), so each pool is only built once.
+@lru_cache(maxsize=20_000)
+def eligible_pool(state, action):
+    pool = _eligible_inventory(state, action)
+    by_part = Counter()
+    for (part, _), qty in pool.items():
+        by_part[part] += qty
+    return pool, sum(pool.values()), by_part
+
+
+@lru_cache(maxsize=None)
+def _size_table(min_bricks, max_bricks, mean_bricks, stddev_bricks):
+    probs = _sample_size_probabilities(min_bricks, max_bricks, mean_bricks, stddev_bricks)
+    return tuple(probs), tuple(accumulate(probs.values()))
+
+
 def state_conditioned_observation_model(
     state, action, rng=random, min_bricks=15, max_bricks=30,
     mean_bricks=22.5, stddev_bricks=3.75,
 ):
     """Sample an exact, hashable observation from the inventory in hidden collection state."""
-    # Determine the actual physical pool this action is allowed to sample.
-    eligible = _eligible_inventory(state, action)
-    if str(action) == 'a_stop' or not eligible:
+    if action == 'a_stop':
         return ()
-    size_probs = _sample_size_probabilities(
-        min_bricks, max_bricks, mean_bricks, stddev_bricks
-    )
-    # Draw N from the truncated normal; cap it if the eligible physical pool is smaller.
-    requested_n = rng.choices(
-        list(size_probs), weights=list(size_probs.values()), k=1
-    )[0]
-    n = min(requested_n, sum(eligible.values()))
-    # Sequential quantity-weighted draws without replacement model grabbing physical pieces.
-    remaining = eligible.copy()
-    observed = []
-    for _ in range(n):
-        combos = list(remaining)
-        combo = rng.choices(combos, weights=[remaining[c] for c in combos], k=1)[0]
-        observed.append(combo)
-        remaining[combo] -= 1
-        if remaining[combo] == 0:
-            del remaining[combo]
-    # Sort for stable, hashable POMCP history keys; sorting does not remove duplicates.
-    return tuple(sorted(observed))
+    pool, total, _ = eligible_pool(state, action)
+    if not total:
+        return ()
+    sizes, cumulative = _size_table(min_bricks, max_bricks, mean_bricks, stddev_bricks)
+    n = min(rng.choices(sizes, cum_weights=cumulative)[0], total)
+    # Draws n physical pieces without replacement in one call.
+    return tuple(sorted(rng.sample(list(pool), n, counts=pool.values())))
+
 
 # Belief updates are intentionally left to the other contributor.
 def update_collection_belief(observation, numSets):

@@ -5,11 +5,37 @@ import partscan
 import pandas as pd
 
 from pomcp import POMCP
-from util import scan_to_detections, get_pieces
+from util import scan_to_detections
 
 import belief 
+import random
 
 STOP_CONF = 0.85
+
+
+def observed_pieces(detections):
+    """One (part, color) per physical piece: its most likely match."""
+    return tuple(sorted((max(d, key=lambda a: a["weight"])["key"] for d in detections), key=str))
+
+
+def propose(current, seen, leaders, num_sets, per_source=200):
+    """New candidates: sets matching this image or all images, also swapped into leaders."""
+    pool = []
+    for detections in (current, seen):
+        likely, _ = belief.belief(detections, per_source)
+        pool += [s for s in likely if s in pomcp_util.inventory_by_set]
+    pool = list(dict.fromkeys(pool))
+    if num_sets == 1:
+        return [(s,) for s in pool]
+    extra = [tuple(random.sample(pool, num_sets)) for _ in range(300)]
+    # Keep a leading combination but replace one of its sets with a newcomer
+    for state in leaders[:20]:
+        for slot in range(num_sets):
+            for new in random.sample(pool, min(15, len(pool))):
+                if new not in state:
+                    extra.append(state[:slot] + (new,) + state[slot + 1:])
+    return extra
+
 
 def main():
     try:
@@ -29,7 +55,8 @@ def main():
                   G = pomcp_util.G,
                   num_sets= num_sets)
     h = ()
-    counter = 0
+    seen = []  # detections from every image so far
+    next_action = 'a_random_sample'  # assumed for the first photo
     while len(sets) < num_sets:
         # upload image, conv to detection
         image_path = input("Please upload your next image and drag the link: ")
@@ -49,24 +76,33 @@ def main():
         
         print(f'{image_path}: {len(result.get("detected_pieces",[]))} raw detections, {len(image_observations)} mapped observations')
 
-        if counter != 0:
-            h = pomcp.update_belief(h, next_action, get_pieces(image_observations))
-   
         if not image_observations:
             print('No mapped part observations. Check image decoding, scan output, and part-ID mappings.')
             continue
         
+        seen += image_observations
+        extra = propose(image_observations, seen, pomcp.candidates.get(h, []), num_sets)
+        h = pomcp.update_belief(h, next_action, observed_pieces(image_observations),
+                                pomcp_util.log_likelihood, extra=extra)
+
+        # Confidence combines every image so far, not just this one
+        top = pomcp.set_confidence(h, pomcp_util.log_likelihood)[:num_sets]
+        sets_i_think_i_have = [set_id for set_id, _ in top]
+        for set_id, c in top:
+            print(set_id, round(c, 3))
+        sets = [set_id for set_id, c in top if c > STOP_CONF]
+
+        if len(sets) >= num_sets:
+            print(f"Found: {sets}")
+            break
+
         # get pomcp to tell me what to do
         next_action = pomcp.search(h)
-
-        sets_i_think_i_have, conf = belief.belief(image_observations, num_sets)
-
-        for i in range(len(sets_i_think_i_have)):
-            if conf[i] > STOP_CONF:
-                sets.append(sets_i_think_i_have[i])
+        if next_action == "a_stop":
+            print(f"Best guess: {sets_i_think_i_have}")
+            break
 
         print(f"Operation successful, dumbass. Take this action [{next_action}] and upload another image.")
-        counter += 1
     
 
 

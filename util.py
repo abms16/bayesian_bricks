@@ -45,8 +45,8 @@ def to_parts_list(detections):
 
         top_weight = np.max(weights)
 
-        if top_weight < MIN_PIECE_CONF:
-            continue
+        # if top_weight < MIN_PIECE_CONF:
+        #     continue
 
         top_weight_idx = np.argmax(weights)
         key = keys[top_weight_idx]
