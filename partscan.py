@@ -423,7 +423,7 @@ def find_parts_from_image(image_path: str | Path, *, max_parts: int = 40,
     """
     if max_parts < 1 or not 0 <= min_similarity <= 1:
         raise ValueError("max_parts must be positive and min_similarity must be between 0 and 1")
-    path = Path(image_path).expanduser().resolve()
+    path = Path(image_path.replace("'", ""))
     if not path.is_file():
         raise FileNotFoundError(f"Image file not found: {path}")
     try:

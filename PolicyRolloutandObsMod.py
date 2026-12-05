@@ -1,17 +1,19 @@
+from belief import belief
+
+import pandas as pd
+
 # Generated from PolicyRolloutandObsMod.ipynb.
 
 # ## Optional explore-then-commit rollout policy
 #
 # This policy is added separately; the original POMCP `explore`, `rollout`, and `search` methods remain unchanged. Pass the returned function as the existing `rollout_policy` argument. It uses the designated `random_collection` action as its exploration action. Otherwise it greedily selects the available non-exploration action with the highest supplied value estimate. The exploration probability is `N_sets / (N_sets + n + 1)`, so larger collections explore more initially and the probability declines as the observation count increases.
 
-N_sets = int(input('How many sets are in the collection? '))
-if N_sets < 0:
-    raise ValueError('N_sets must be nonnegative.')
-
+ACTIONS = pd.read_csv("./data/A.csv")
 
 def make_explore_then_commit_rollout_policy(
+    h,
     N_sets,
-    exploration_action='random_sample',
+    exploration_action='a_random_sample',
     value_fn=lambda h, a: 0.0,
     observations_collected_fn=lambda h: len(h),
 ):
@@ -22,27 +24,27 @@ def make_explore_then_commit_rollout_policy(
     if N_sets < 0:
         raise ValueError('N_sets must be nonnegative.')
 
-    def policy(h, actions, rng):
-        actions = tuple(actions)
+    def policy(h):
+        actions = tuple(ACTIONS["action"])
         if exploration_action not in actions:
             raise ValueError('The exploration action must be present in actions.')
         n = max(0, int(observations_collected_fn(h)))
         p_explore = N_sets / (N_sets + n + 1)
-        if rng.random() < p_explore:
+        if random.random() < p_explore:
             return exploration_action
         greedy_actions = [a for a in actions if a != exploration_action]
         if not greedy_actions:
             return exploration_action
         return max(greedy_actions, key=lambda a: value_fn(h, a))
 
-    return policy
+    return policy(h)
 
 # Create once, then pass as rollout_policy=rollout_policy to POMCP(...).
 # Supply value_fn when useful action-value estimates are available.
-rollout_policy = make_explore_then_commit_rollout_policy(
-    N_sets=N_sets,
-    exploration_action='random_sample',
-)
+# rollout_policy = make_explore_then_commit_rollout_policy(
+#     N_sets=N_sets,
+#     exploration_action='random_sample',
+# )
 
 
 # ## State-conditioned observation model
@@ -146,10 +148,11 @@ def _eligible_inventory(state, action):
         category_id = int(action.removeprefix('a_category_'))
         return Counter({key: qty for key, qty in pool.items()
                         if int(category_by_part.get(key[0], -1)) == category_id})
+
     raise ValueError(f'Unsupported sample action: {action!r}')
 
 # Convert the normal curve into discrete integer probabilities, then renormalize within bounds.
-def _sample_size_probabilities(min_bricks=15, max_bricks=30,
+def _sample_size_probabilities(min_bricks=0, max_bricks=30,
                                mean_bricks=22.5, stddev_bricks=3.75):
     if min_bricks > max_bricks or stddev_bricks <= 0:
         raise ValueError('Invalid normal sample-size parameters.')
@@ -191,10 +194,7 @@ def state_conditioned_observation_model(
     return tuple(sorted(observed))
 
 # Belief updates are intentionally left to the other contributor.
-def update_collection_belief(belief, action, observation):
+def update_collection_belief(observation, numSets):
     """Placeholder: the belief-model owner will implement posterior reweighting."""
-    raise NotImplementedError('Belief updating is implemented separately.')
+    return belief(observation, numSets)
 
-def update_pomcp_particles(planner, belief, history, action, observation):
-    """Placeholder: the belief-model owner will connect posterior particles to POMCP."""
-    raise NotImplementedError('POMCP belief-particle updates are implemented separately.')

@@ -32,6 +32,13 @@ def to_parts_list(detections):
     for i in range(len(detections)):
         weights = []
         keys = []
+
+        if type(detections) == tuple:
+            if detections[i] not in parts_list:
+                parts_list[detections[i]] = 0
+            parts_list[detections[i]] += 1
+            continue
+
         for j in range(len(detections[i])):
             weights.append(detections[i][j]["weight"])
             keys.append(detections[i][j]["key"])
@@ -43,9 +50,26 @@ def to_parts_list(detections):
 
         top_weight_idx = np.argmax(weights)
         key = keys[top_weight_idx]
-        parts_list[key] = top_weight
+
+        if key not in parts_list.keys():
+            parts_list[key] = 0
+        parts_list[key] += top_weight
 
     return parts_list
+
+def get_pieces(detections):
+    # converting to parts list
+    parts_list = []
+
+    for i in range(len(detections)):
+
+        for j in range(len(detections[i])):
+            
+            parts_list.append(detections[i][j]["key"])
+
+
+    return tuple(parts_list)
+
 
 # gets all unique sets
 def uniqueSets(df):
