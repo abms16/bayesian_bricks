@@ -44,7 +44,10 @@ def _background():
 BG_PIECES, BG_PARTS, BG_TOTAL = _background()
 
 
-def log_likelihood(o, state, action, share=0.5):
+MIXED_EVIDENCE_ACTION = "__mixed_evidence__"
+
+
+def _action_log_likelihood(o, state, action, share):
     """Evidence that the sets in state are among the sources of the observed pieces.
 
     Pieces they contain add evidence (rare ones add more). Other pieces are
@@ -62,4 +65,20 @@ def log_likelihood(o, state, action, share=0.5):
         ratio = (have / total) / (common / BG_TOTAL)
         # No extra credit for more copies than the set contains.
         result += min(seen, have) * math.log1p(share / (1 - share) * ratio)
+    return result
+
+
+def log_likelihood(o, state, action, share=0.5):
+    """Score observations, using random-sample likelihood for unmatched pieces."""
+    if action != MIXED_EVIDENCE_ACTION:
+        return _action_log_likelihood(o, state, action, share)
+
+    result = 0.0
+    for crop in o:
+        for part, color, weight, source_action in crop:
+            score = _action_log_likelihood(
+                ((part, color),), state,
+                source_action or "a_random_sample", share
+            )
+            result += weight * score
     return result

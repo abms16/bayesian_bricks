@@ -16,7 +16,13 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
-DATA_DIR = Path(__file__).resolve().parent / "all_downloads"
+PROJECT_DIR = Path(__file__).resolve().parent
+DATA_DIR = PROJECT_DIR / "data"
+if not all((DATA_DIR / name).is_file() for name in (
+    "colors.csv", "parts.csv", "sets.csv", "inventories.csv",
+    "elements.csv", "inventory_parts.csv", "part_mappings.csv",
+)):
+    DATA_DIR = PROJECT_DIR / "all_downloads"
 _http_local = threading.local()
 
 
@@ -411,6 +417,15 @@ def _color_candidate_data(recognition: dict[str, Any]) -> list[dict[str, Any]]:
     return candidates
 
 
+def _normalize_image_path(image_path: str | Path) -> Path:
+    value = str(image_path).strip()
+    if value.startswith("& "):
+        value = value[2:].strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        value = value[1:-1]
+    return Path(value).expanduser()
+
+
 def find_parts_from_image(image_path: str | Path, *, max_parts: int = 40,
                           min_similarity: float = 0.35) -> dict[str, Any]:
     """Identify pieces in a photo and retain each returned candidate list.
@@ -423,7 +438,7 @@ def find_parts_from_image(image_path: str | Path, *, max_parts: int = 40,
     """
     if max_parts < 1 or not 0 <= min_similarity <= 1:
         raise ValueError("max_parts must be positive and min_similarity must be between 0 and 1")
-    path = Path(image_path.replace("'", ""))
+    path = _normalize_image_path(image_path)
     if not path.is_file():
         raise FileNotFoundError(f"Image file not found: {path}")
     try:
@@ -702,12 +717,6 @@ if __name__ == "__main__":
     image_path = sys.argv[1] if len(sys.argv) > 1 else input(
         "Drop an image file here or paste its path, then press Enter: "
     )
-    image_path = image_path.strip()
-    # PowerShell can paste a dropped file as a call expression: & 'C:\path'.
-    if image_path.startswith("& "):
-        image_path = image_path[2:].strip()
-    if len(image_path) >= 2 and image_path[0] == image_path[-1] and image_path[0] in ("'", '"'):
-        image_path = image_path[1:-1]
     if not image_path:
         raise SystemExit
     # POMDP output is a dictionary with `source`, `image_name`,

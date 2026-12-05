@@ -75,7 +75,7 @@ def get_pieces(detections):
 def uniqueSets(df):
     return df["set_num"].unique()
 
-def scan_to_detections(scan_output,max_parts=3,max_colors=1,min_color_confidence=0.50):
+def scan_to_detections(scan_output,max_parts=2,max_colors=1):
     detections=[]
     for crop_index,piece in enumerate(scan_output.get('detected_pieces',[]),start=1):
         rec=piece.get('recognition',{})
@@ -89,8 +89,7 @@ def scan_to_detections(scan_output,max_parts=3,max_colors=1,min_color_confidence
         mapped=sorted(mapped,key=lambda x:x[1],reverse=True)[:max_parts]
         colors=[(int(x['rebrickable_color_id']),float(x.get('confidence') or 0),x.get('name'))
                 for x in rec.get('color_candidates',[])
-                if x.get('rebrickable_color_id') is not None
-                and float(x.get('confidence') or 0)>=min_color_confidence]
+                if x.get('rebrickable_color_id') is not None]
         colors=sorted(colors,key=lambda x:x[1],reverse=True)[:max_colors]
         if not colors: colors=[(None,1.0,'unknown')]
         alternatives=[]

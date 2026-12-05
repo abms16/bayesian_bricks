@@ -1,56 +1,151 @@
+import random
+from itertools import combinations
+from math import comb
+
 import pomcp_util
 import partscan
-
-
-import pandas as pd
-
 from pomcp import POMCP
+from PolicyRolloutandObsMod import ACTIONS, ACTION_NAMES, category_by_part
 from util import scan_to_detections
 
 import belief 
-import random
 
 STOP_CONF = 0.85
 
 
-def observed_pieces(detections):
-    """One (part, color) per physical piece: its most likely match."""
-    return tuple(sorted((max(d, key=lambda a: a["weight"])["key"] for d in detections), key=str))
+def describe_action(action):
+    """Return a readable action label using the action catalog."""
+    matches = ACTIONS.loc[ACTIONS["action"] == action]
+    if matches.empty:
+        return action
+
+    details = matches.iloc[0]
+    action_type = details["action_type"]
+    if action_type in ("color", "category"):
+        return (f"{action_type.title()} sample: {details['name']} "
+                f"(ID {int(details['id'])}, rank {int(details['rank'])})")
+    return str(details["name"])
 
 
-def propose(current, seen, leaders, num_sets, per_source=200):
-    """New candidates: sets matching this image or all images, also swapped into leaders."""
-    pool = []
-    for detections in (current, seen):
-        likely, _ = belief.belief(detections, per_source)
-        pool += [s for s in likely if s in pomcp_util.inventory_by_set]
-    pool = list(dict.fromkeys(pool))
+def make_action_evidence(requested_action, detections):
+    """Weight each crop's hypotheses by whether they fit the requested action."""
+    matches = ACTIONS.loc[ACTIONS["action"] == requested_action]
+    details = matches.iloc[0] if not matches.empty else None
+    action_type = details["action_type"] if details is not None else None
+    target_id = int(details["id"]) if action_type in ("color", "category") else None
+    evidence = []
+    expected_matches = 0.0
+
+    for detection in detections:
+        if not detection:
+            evidence.append(())
+            continue
+        weights = [max(float(candidate.get("weight") or 0), 0.0)
+                   for candidate in detection]
+        total_weight = sum(weights)
+        if not total_weight:
+            weights = [1 / len(detection)] * len(detection)
+        else:
+            weights = [weight / total_weight for weight in weights]
+
+        crop_evidence = []
+        for candidate, weight in zip(detection, weights):
+            part, color = candidate["key"]
+            matches_action = False
+            if action_type == "random_sample":
+                source_action = "a_random_sample"
+            elif action_type == "color":
+                matches_action = color == target_id
+                source_action = requested_action if matches_action else None
+            elif action_type == "category":
+                try:
+                    part_category = int(category_by_part.get(part, -1))
+                except (TypeError, ValueError):
+                    part_category = -1
+                matches_action = part_category == target_id
+                source_action = requested_action if matches_action else None
+            else:
+                matches_action = False
+                source_action = None
+
+            if matches_action:
+                expected_matches += weight
+            crop_evidence.append((part, color, weight, source_action))
+        evidence.append(tuple(crop_evidence))
+
+    return tuple(evidence), expected_matches
+
+
+def propose(current, seen, leaders, num_sets, per_source=600):
+    """Propose distinct states for any requested number of sets."""
+    if num_sets < 1:
+        raise ValueError("num_sets must be positive.")
+
+    likely_seen, _ = belief.belief(seen, per_source)
+    likely_current, _ = belief.belief(current, per_source)
+    pool = list(dict.fromkeys(
+        s for s in likely_seen + likely_current if s in pomcp_util.inventory_by_set
+    ))
+    if len(pool) < num_sets:
+        return []
     if num_sets == 1:
         return [(s,) for s in pool]
-    extra = [tuple(random.sample(pool, num_sets)) for _ in range(300)]
-    # Keep a leading combination but replace one of its sets with a newcomer
+
+    states = []
+    seen_states = set()
+
+    def add_state(state):
+        state = tuple(sorted(state))
+        if len(set(state)) == num_sets and state not in seen_states:
+            seen_states.add(state)
+            states.append(state)
+
+    structured_size = min(len(pool), max(60, num_sets))
+    while comb(structured_size, num_sets) > 2_000 and structured_size > num_sets:
+        structured_size -= 1
+    for state in combinations(pool[:structured_size], num_sets):
+        add_state(state)
+
+    for anchor in pool[:min(5, len(pool))]:
+        others = [candidate for candidate in pool if candidate != anchor]
+        partner_count = comb(len(others), num_sets - 1)
+        if partner_count <= per_source:
+            partner_sets = combinations(others, num_sets - 1)
+        else:
+            partner_sets = (
+                random.sample(others, num_sets - 1) for _ in range(60)
+            )
+        for partners in partner_sets:
+            add_state((anchor, *partners))
+
+    for _ in range(300):
+        add_state(random.sample(pool, num_sets))
+
     for state in leaders[:20]:
         for slot in range(num_sets):
             for new in random.sample(pool, min(15, len(pool))):
                 if new not in state:
-                    extra.append(state[:slot] + (new,) + state[slot + 1:])
-    return extra
+                    add_state(state[:slot] + (new,) + state[slot + 1:])
+    return states
 
 
 def main():
-    try:
-        num_sets = int(input("How many sets are we searching for? (Please input an integer) "))
-    except:
-        print("That's not an integer, dumbass :P")
-        return
+    while True:
+        try:
+            num_sets = int(input("How many sets are we searching for? "))
+        except ValueError:
+            print("Enter a positive integer.")
+            continue
+        if num_sets > 0:
+            if num_sets > len(pomcp_util.SETS):
+                print(f"Only {len(pomcp_util.SETS)} sets are available.")
+                continue
+            break
+        print("Enter a positive integer.")
 
-    actions = pd.read_csv("./data/A.csv")
-    action_inputs = list(actions["action"])
-
-    
     sets = []
 
-    pomcp = POMCP(A = action_inputs, 
+    pomcp = POMCP(A=ACTION_NAMES,
                   I = pomcp_util.I,
                   G = pomcp_util.G,
                   num_sets= num_sets)
@@ -58,17 +153,18 @@ def main():
     seen = []  # detections from every image so far
     next_action = 'a_random_sample'  # assumed for the first photo
     while len(sets) < num_sets:
-        # upload image, conv to detection
-        image_path = input("Please upload your next image and drag the link: ")
+        print(f"Requested action: {describe_action(next_action)}")
 
-        if not image_path:
-            image_path = "/Users/angelasifuentes/Downloads/Final Project/Test Images/small.jpg"
+        # upload image, conv to detection
+        image_path = input("Enter the image path (or drag the image into this prompt): ")
+        if not image_path.strip():
+            print("No image path provided; try again.")
+            continue
 
         try:
             result=partscan.find_parts_from_image(image_path)
 
         except Exception as exc:
-            breakpoint()
             print(f'Scan failed for {image_path}: {exc}')
             continue
 
@@ -79,15 +175,21 @@ def main():
         if not image_observations:
             print('No mapped part observations. Check image decoding, scan output, and part-ID mappings.')
             continue
+
+        evidence, expected_matches = make_action_evidence(next_action, image_observations)
+        if next_action != "a_random_sample":
+            print(
+                f"Estimated requested-feature matches: {expected_matches:.1f}/"
+                f"{len(image_observations)} mapped piece crops."
+            )
         
         seen += image_observations
         extra = propose(image_observations, seen, pomcp.candidates.get(h, []), num_sets)
-        h = pomcp.update_belief(h, next_action, observed_pieces(image_observations),
+        h = pomcp.update_belief(h, pomcp_util.MIXED_EVIDENCE_ACTION, evidence,
                                 pomcp_util.log_likelihood, extra=extra)
 
         # Confidence combines every image so far, not just this one
         top = pomcp.set_confidence(h, pomcp_util.log_likelihood)[:num_sets]
-        sets_i_think_i_have = [set_id for set_id, _ in top]
         for set_id, c in top:
             print(set_id, round(c, 3))
         sets = [set_id for set_id, c in top if c > STOP_CONF]
@@ -99,14 +201,9 @@ def main():
         # get pomcp to tell me what to do
         next_action = pomcp.search(h)
         if next_action == "a_stop":
-            print(f"Best guess: {sets_i_think_i_have}")
-            break
-
-        print(f"Operation successful, dumbass. Take this action [{next_action}] and upload another image.")
-    
-
-
-    
+            next_action = 'a_random_sample'
+            print("Planner recommends stopping; continuing with a random sample.")
+            continue
 
 
 if __name__ == "__main__":

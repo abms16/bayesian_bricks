@@ -1,6 +1,7 @@
 from belief import belief
 
 import pandas as pd
+from pathlib import Path
 
 # Generated from PolicyRolloutandObsMod.ipynb.
 
@@ -8,7 +9,8 @@ import pandas as pd
 #
 # This policy is added separately; the original POMCP `explore`, `rollout`, and `search` methods remain unchanged. Pass the returned function as the existing `rollout_policy` argument. It uses the designated `random_collection` action as its exploration action. Otherwise it greedily selects the available non-exploration action with the highest supplied value estimate. The exploration probability is `N_sets / (N_sets + n + 1)`, so larger collections explore more initially and the probability declines as the observation count increases.
 
-ACTIONS = pd.read_csv("./data/A.csv")
+PROJECT_DIR = Path(__file__).resolve().parent
+ACTIONS = pd.read_csv(PROJECT_DIR / "data" / "A.csv")
 
 ACTION_NAMES = tuple(ACTIONS["action"])
 
@@ -47,20 +49,19 @@ def make_explore_then_commit_rollout_policy(
 
 
 # Imports for reading the Rebrickable data and representing part counts.
-from pathlib import Path
 from collections import Counter
 import random
-import pandas as pd
 from math import exp, lgamma, log
 from statistics import NormalDist
 from functools import lru_cache
 from itertools import accumulate
 
-# Locate the project data folder whether the notebook runs at the project root or one level below it.
-ROOT = Path.cwd()
-if not (ROOT / 'all_downloads').exists():
-    ROOT = ROOT.parent
-DATA_DIR = ROOT / 'all_downloads'
+# Prefer a full Rebrickable download; fall back to the CSVs included with the project.
+DATA_DIR = PROJECT_DIR / 'all_downloads'
+if not all((DATA_DIR / name).is_file() for name in (
+    'inventories.csv', 'inventory_parts.csv', 'parts.csv'
+)):
+    DATA_DIR = PROJECT_DIR / 'data'
 # Inventory versions can repeat a set; keep only its latest version to avoid double-counting.
 inventory_rows = pd.read_csv(
     DATA_DIR / 'inventories.csv',

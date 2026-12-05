@@ -6,7 +6,7 @@ import pandas as pd
 from util import to_parts_list
 
 TOTAL_INVENTORY_SETS = len(pd.read_csv("./data/inventories.csv"))
-SET_COV = 0.2
+SET_COV = 0.35
 
 
 def _build_index():
