@@ -3,8 +3,11 @@ from __future__ import annotations
 import csv
 import json
 import mimetypes
+import shutil
 import sqlite3
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -24,6 +27,34 @@ if not all((DATA_DIR / name).is_file() for name in (
 )):
     DATA_DIR = PROJECT_DIR / "all_downloads"
 _http_local = threading.local()
+HEIF_SUFFIXES = {".heic", ".heif"}
+
+
+def _open_image(path: Path):
+    """Open any supported photo, including HEIC, as an upright RGB image."""
+    try:
+        from PIL import Image, ImageOps
+    except ImportError as exc:
+        raise ImportError("Install Pillow with: python -m pip install pillow") from exc
+
+    def load(source):
+        with Image.open(source) as opened:
+            return ImageOps.exif_transpose(opened).convert("RGB")
+
+    if path.suffix.lower() not in HEIF_SUFFIXES:
+        return load(path)
+    try:
+        from pillow_heif import register_heif_opener
+    except ImportError as exc:
+        if not shutil.which("sips"):  # sips is built into macOS
+            raise ImportError("For HEIC files run: python -m pip install pillow-heif") from exc
+        with tempfile.TemporaryDirectory() as folder:
+            converted = Path(folder) / "converted.jpg"
+            subprocess.run(["sips", "-s", "format", "jpeg", str(path), "--out", str(converted)],
+                           check=True, capture_output=True)
+            return load(converted)
+    register_heif_opener()
+    return load(path)
 
 
 def _rows(filename: str):
@@ -251,8 +282,14 @@ def find_part_from_image(image_path: str | Path, *, candidate_rank: int = 0,
     if not 0 <= min_similarity <= 1:
         raise ValueError("min_similarity must be between 0 and 1")
 
-    content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-    recognition = _brickognize(path.read_bytes(), path.name, content_type)
+    if path.suffix.lower() in HEIF_SUFFIXES:
+        # Send a JPEG copy; the original file is left untouched.
+        buffer = BytesIO()
+        _open_image(path).save(buffer, format="JPEG", quality=92)
+        recognition = _brickognize(buffer.getvalue(), path.stem + ".jpg", "image/jpeg")
+    else:
+        content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        recognition = _brickognize(path.read_bytes(), path.name, content_type)
     return _lookup_recognized_part(recognition, candidate_rank, min_similarity, show_image)
 
 
@@ -442,12 +479,12 @@ def find_parts_from_image(image_path: str | Path, *, max_parts: int = 40,
     if not path.is_file():
         raise FileNotFoundError(f"Image file not found: {path}")
     try:
-        from PIL import Image, ImageDraw, ImageOps
+        from PIL import Image, ImageDraw
     except ImportError as exc:
         raise ImportError("Install Pillow with: python -m pip install pillow") from exc
 
     started = time.perf_counter()
-    image = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+    image = _open_image(path)
     crop_boxes, iterative_crops = _find_object_crops(image, max_parts)
     found = []
     found_boxes = []

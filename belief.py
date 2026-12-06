@@ -14,6 +14,9 @@ def _build_index():
     df = pd.read_csv("./data/parts_inv_sets.csv",
                      usecols=["set_num", "part_num", "color_id", "quantity", "is_spare"],
                      dtype={"set_num": str, "part_num": str})
+    # Keep only real sets: minifigures (fig-...) have inventories but aren't in sets.csv
+    real_sets = pd.read_csv("./data/sets.csv", usecols=["set_num"], dtype=str)["set_num"]
+    df = df[df["set_num"].isin(real_sets)].copy()
     codes, names = pd.factorize(df["set_num"])
     df["sid"] = codes
     keys = ["part_num", "color_id"]

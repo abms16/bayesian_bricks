@@ -8,9 +8,13 @@ from pomcp import POMCP
 from PolicyRolloutandObsMod import ACTIONS, ACTION_NAMES, category_by_part
 from util import scan_to_detections
 
+import pandas as pd
+
 import belief 
 
-STOP_CONF = 0.85
+STOP_CONF = 0.6
+MAX_LOOPS = 10
+EXTRA_SHOWN = 5  # runner-up sets printed after the requested ones
 
 
 def describe_action(action):
@@ -129,10 +133,27 @@ def propose(current, seen, leaders, num_sets, per_source=600):
     return states
 
 
+def print_results(ranked, num_sets, sets_csv, print_alt = True):
+    """Print the num_sets leading sets, a divider, then the runners-up."""
+    def line(set_id, c):
+        print(f"Set ID, Name: {set_id}, {sets_csv.loc[set_id, "name"]} | Heuristic Confidence {round(c, 3)} | ", sets_csv.loc[set_id, "img_url"])
+
+    print(f"Top Candidates for {num_sets} sets:")
+    for set_id, c in ranked[:num_sets]:
+        line(set_id, c)
+    print("----")
+    if print_alt:
+        print("Next Best Alternates:")
+        for set_id, c in ranked[num_sets:num_sets + EXTRA_SHOWN]:
+            line(set_id, c)
+        print("----")
+
+
 def main():
+    sets_csv = pd.read_csv("./data/sets.csv", index_col = 0)
     while True:
         try:
-            num_sets = int(input("How many sets are we searching for? "))
+            num_sets = int(input("How many sets are we searching for? Note that more sets may require more pictures to upload before completion. "))
         except ValueError:
             print("Enter a positive integer.")
             continue
@@ -152,8 +173,10 @@ def main():
     h = ()
     seen = []  # detections from every image so far
     next_action = 'a_random_sample'  # assumed for the first photo
+    counter = 1
     while len(sets) < num_sets:
-        print(f"Requested action: {describe_action(next_action)}")
+        print(f"Image {counter} of {MAX_LOOPS} ~~~~~~~~~~~~~~~~~~~~~~~~~")
+        print(f"Grab a handful of [{describe_action(next_action)}] pieces. If you can't find enough, fill in with any other pieces.")
 
         # upload image, conv to detection
         image_path = input("Enter the image path (or drag the image into this prompt): ")
@@ -188,15 +211,24 @@ def main():
         h = pomcp.update_belief(h, pomcp_util.MIXED_EVIDENCE_ACTION, evidence,
                                 pomcp_util.log_likelihood, extra=extra)
 
+        
+
         # Confidence combines every image so far, not just this one
-        top = pomcp.set_confidence(h, pomcp_util.log_likelihood)[:num_sets]
-        for set_id, c in top:
-            print(set_id, round(c, 3))
+        ranked = pomcp.set_confidence(h, pomcp_util.log_likelihood)
+        print_results(ranked, num_sets, sets_csv)
+        top = ranked[:num_sets]  # runners-up never count toward stopping
         sets = [set_id for set_id, c in top if c > STOP_CONF]
 
         if len(sets) >= num_sets:
-            print(f"Found: {sets}")
+            print(f"Bayesian Bricks Converged >:). Sets Found: {sets}")
             break
+
+        if counter >= MAX_LOOPS:
+            print("Maximum Files Uploaded. This is what we found.")
+            print(f"Final Recommendation:")
+            print_results(ranked, num_sets, sets_csv, print_alt = False)
+            break
+        counter += 1
 
         # get pomcp to tell me what to do
         next_action = pomcp.search(h)
